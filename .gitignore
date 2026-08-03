@@ -36,3 +36,6 @@ web/.env*.local
 # IDE
 .vscode/
 .idea/
+.venv/
+data/processed/*.parquet
+!data/processed/.gitkeep
