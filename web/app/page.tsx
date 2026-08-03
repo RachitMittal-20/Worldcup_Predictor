@@ -1,8 +1,17 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion, AnimatePresence, type Variants } from "framer-motion";
 import { ArrowLeftRight, Sparkles } from "lucide-react";
+
+const heroContainer: Variants = {
+  hidden: {},
+  show: { transition: { staggerChildren: 0.12, delayChildren: 0.05 } },
+};
+const heroItem: Variants = {
+  hidden: { opacity: 0, y: 14 },
+  show: { opacity: 1, y: 0, transition: { duration: 0.5, ease: "easeOut" } },
+};
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -20,6 +29,7 @@ export default function Home() {
   const [homeTeam, setHomeTeam] = useState<string | null>(null);
   const [awayTeam, setAwayTeam] = useState<string | null>(null);
   const [neutral, setNeutral] = useState(false);
+  const [swapCount, setSwapCount] = useState(0);
 
   const [result, setResult] = useState<PredictResponse | null>(null);
   const [predicting, setPredicting] = useState(false);
@@ -64,27 +74,35 @@ export default function Home() {
   return (
     <main className="flex flex-col gap-10">
       <motion.header
-        initial={{ opacity: 0, y: -8 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5 }}
+        variants={heroContainer}
+        initial="hidden"
+        animate="show"
         className="flex flex-col items-center gap-4 py-6 text-center"
       >
-        <Badge className="gap-1.5 border-emerald-500/20 bg-emerald-500/10 px-3 py-1 text-emerald-400">
-          <Sparkles className="h-3 w-3" />
-          Time-weighted Dixon-Coles &middot; Elo strength ratings
-        </Badge>
-        <h1 className="max-w-2xl text-4xl font-semibold tracking-tight text-neutral-50 sm:text-5xl">
+        <motion.div variants={heroItem}>
+          <Badge className="gap-1.5 border-emerald-500/20 bg-emerald-500/10 px-3 py-1 text-emerald-400">
+            <motion.span
+              animate={{ rotate: [0, 15, -10, 0] }}
+              transition={{ duration: 2.4, repeat: Infinity, repeatDelay: 1.6, ease: "easeInOut" }}
+            >
+              <Sparkles className="h-3 w-3" />
+            </motion.span>
+            Time-weighted Dixon-Coles &middot; Elo strength ratings
+          </Badge>
+        </motion.div>
+        <motion.h1 variants={heroItem} className="max-w-2xl text-4xl font-semibold tracking-tight text-neutral-50 sm:text-5xl">
           Who wins the{" "}
           <span className="bg-gradient-to-r from-emerald-400 to-sky-400 bg-clip-text text-transparent">
             match?
           </span>
-        </h1>
-        <p className="max-w-lg text-balance text-sm text-neutral-400 sm:text-base">
+        </motion.h1>
+        <motion.p variants={heroItem} className="max-w-lg text-balance text-sm text-neutral-400 sm:text-base">
           Pick two national teams and simulate 10,000 matches with a model validated across 17 seasons
           of strict walk-forward backtesting &mdash; not just a backtest, an honest one.
-        </p>
+        </motion.p>
       </motion.header>
 
+      <motion.div initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.35, ease: "easeOut" }}>
       <Card>
         <CardHeader>
           <CardTitle>Simulate a match</CardTitle>
@@ -109,11 +127,16 @@ export default function Home() {
               <Button
                 variant="outline"
                 size="sm"
-                onClick={swapTeams}
+                onClick={() => {
+                  setSwapCount((c) => c + 1);
+                  swapTeams();
+                }}
                 aria-label="Swap teams"
                 className="mb-0.5 justify-self-center rounded-full !p-0 h-9 w-9"
               >
-                <ArrowLeftRight className="h-4 w-4" />
+                <motion.span animate={{ rotate: swapCount * 180 }} transition={{ duration: 0.35, ease: "easeInOut" }}>
+                  <ArrowLeftRight className="h-4 w-4" />
+                </motion.span>
               </Button>
               <TeamCombobox teams={teams} value={awayTeam} onChange={setAwayTeam} excludeTeam={homeTeam} label="Away team" placeholder="Select away team" />
             </div>
@@ -140,6 +163,7 @@ export default function Home() {
           )}
         </CardContent>
       </Card>
+      </motion.div>
 
       <AnimatePresence>
         {result && (
