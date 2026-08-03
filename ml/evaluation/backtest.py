@@ -160,10 +160,22 @@ def run_walk_forward_backtest(
     start_year: int = 2015,
     end_year: int | None = None,
     checkpoint_path: Path | None = None,
+    lookback_years: int | None = 15,
 ) -> dict:
     """Runs the walk-forward backtest and (if checkpoint_path is given)
     saves/resumes progress year-by-year, since fitting per year is the
-    expensive step."""
+    expensive step.
+
+    `lookback_years` caps the training window to the N years immediately
+    before the cutoff (default 15), rather than fitting on the entire
+    match history back to 1872. This is not just a performance shortcut:
+    the exponential time-decay weighting (xi, ~3-year half-life) already
+    makes matches older than ~15 years contribute negligibly to the fit,
+    and including them balloons the number of teams (many now-defunct
+    national teams) the optimizer has to carry parameters for. Capping the
+    window keeps the parameter count proportional to teams that are
+    actually still playing, without materially changing the fit.
+    """
     if end_year is None:
         end_year = int(matches["date"].max().year)
 
@@ -178,22 +190,32 @@ def run_walk_forward_backtest(
 
     for year in range(start_year, end_year + 1):
         cutoff = pd.Timestamp(f"{year}-01-01")
-        train = matches[matches["date"] < cutoff].reset_index(drop=True)
+        elo_train = matches[matches["date"] < cutoff].reset_index(drop=True)
+        train = elo_train
+        if lookback_years is not None:
+            window_start = cutoff - pd.DateOffset(years=lookback_years)
+            train = elo_train[elo_train["date"] >= window_start].reset_index(drop=True)
         test = matches[(matches["date"] >= cutoff) & (matches["date"] < pd.Timestamp(f"{year+1}-01-01"))].reset_index(drop=True)
 
         if len(test) == 0 or len(train) < 200:
             continue
 
-        # THE leakage guard: this must always hold.
+        # THE leakage guard: this must always hold, for both the (possibly
+        # windowed) DC training set and the full-history Elo training set.
         assert train["date"].max() < test["date"].min(), (
             f"LEAKAGE DETECTED for year {year}: train max date {train['date'].max()} "
             f">= test min date {test['date'].min()}"
+        )
+        assert elo_train["date"].max() < test["date"].min(), (
+            f"LEAKAGE DETECTED (elo) for year {year}: {elo_train['date'].max()} >= {test['date'].min()}"
         )
 
         if year in year_results:
             cached = year_results[year]
         else:
-            elo = EloEngine().fit(train)
+            # Elo uses full history (cheap regardless of team count); DC uses
+            # the windowed training set (expensive per extra team/param).
+            elo = EloEngine().fit(elo_train)
             elo_lookup = {t: elo.current_rating(t) for t in elo.histories}
 
             model = fit_dixon_coles(train, elo_lookup=elo_lookup, use_elo_covariate=False)

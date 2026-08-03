@@ -172,6 +172,101 @@ def _neg_log_likelihood(
     return -(total_ll) + penalty + ridge
 
 
+def _neg_log_likelihood_grad(
+    params: np.ndarray,
+    n_teams: int,
+    home_idx: np.ndarray,
+    away_idx: np.ndarray,
+    home_goals: np.ndarray,
+    away_goals: np.ndarray,
+    is_neutral: np.ndarray,
+    weights: np.ndarray,
+    elo_diff_std: np.ndarray | None,
+) -> np.ndarray:
+    """Analytic gradient of _neg_log_likelihood.
+
+    Without this, scipy falls back to finite-difference gradients, which
+    cost ~2 * n_params extra function evaluations PER OPTIMIZER STEP. With
+    ~200-300 teams (400-600 free parameters once attack+defence are
+    counted), that made fitting on real data too slow to be practical.
+    The Poisson log-likelihood gradient has a clean closed form
+    (d/d(log-lambda) of Poisson log-pmf is `observed - lambda`), and the
+    tau correction's gradient is a short chain rule away, so it's worth
+    deriving directly rather than eating the finite-difference cost.
+
+    Only used when there is no Elo covariate (the backtest's default path);
+    falls back to numerical differentiation otherwise.
+    """
+    attack = params[:n_teams]
+    defence = params[n_teams : 2 * n_teams]
+    home_adv = params[2 * n_teams]
+    rho = params[2 * n_teams + 1]
+
+    a_home = attack[home_idx]
+    d_home = defence[home_idx]
+    a_away = attack[away_idx]
+    d_away = defence[away_idx]
+
+    home_adv_term = np.where(is_neutral, 0.0, home_adv)
+
+    lam_home = np.exp(a_home + d_away + home_adv_term)
+    lam_away = np.exp(a_away + d_home)
+    lam_home = np.clip(lam_home, 1e-6, 50)
+    lam_away = np.clip(lam_away, 1e-6, 50)
+
+    tau = tau_correction(home_goals, away_goals, lam_home, lam_away, rho)
+    tau = np.clip(tau, 1e-10, None)
+
+    m00 = (home_goals == 0) & (away_goals == 0)
+    m01 = (home_goals == 0) & (away_goals == 1)
+    m10 = (home_goals == 1) & (away_goals == 0)
+    m11 = (home_goals == 1) & (away_goals == 1)
+
+    dtau_dlamh = np.zeros_like(lam_home)
+    dtau_dlamh = np.where(m00, -lam_away * rho, dtau_dlamh)
+    dtau_dlamh = np.where(m01, rho, dtau_dlamh)
+
+    dtau_dlama = np.zeros_like(lam_away)
+    dtau_dlama = np.where(m00, -lam_home * rho, dtau_dlama)
+    dtau_dlama = np.where(m10, rho, dtau_dlama)
+
+    dtau_drho = np.zeros_like(lam_home)
+    dtau_drho = np.where(m00, -lam_home * lam_away, dtau_drho)
+    dtau_drho = np.where(m01, lam_home, dtau_drho)
+    dtau_drho = np.where(m10, lam_away, dtau_drho)
+    dtau_drho = np.where(m11, -1.0, dtau_drho)
+
+    # d(log tau)/d(log lam_home) = (dtau/dlam_home * lam_home) / tau, since
+    # lam_home = exp(u) means d lam_home/d u = lam_home.
+    dlogtau_du_home = (dtau_dlamh * lam_home) / tau  # u_home = a_home + d_away + home_adv
+    dlogtau_du_away = (dtau_dlama * lam_away) / tau  # u_away = a_away + d_home
+
+    # Poisson term: d/du [x*u - exp(u)] = x - exp(u) = observed - lambda.
+    poisson_grad_home = home_goals - lam_home  # w.r.t. u_home
+    poisson_grad_away = away_goals - lam_away  # w.r.t. u_away
+
+    total_grad_home = weights * (poisson_grad_home + dlogtau_du_home)
+    total_grad_away = weights * (poisson_grad_away + dlogtau_du_away)
+
+    grad_attack = np.zeros(n_teams)
+    grad_defence = np.zeros(n_teams)
+    np.add.at(grad_attack, home_idx, total_grad_home)   # u_home depends on a_home
+    np.add.at(grad_defence, away_idx, total_grad_home)  # u_home depends on d_away
+    np.add.at(grad_attack, away_idx, total_grad_away)   # u_away depends on a_away
+    np.add.at(grad_defence, home_idx, total_grad_away)  # u_away depends on d_home
+
+    grad_home_adv = float(np.sum(total_grad_home * (~is_neutral)))
+    grad_rho = float(np.sum(weights * dtau_drho / tau))
+
+    # Negate (we're computing grad of NLL = -LL), then add penalty/ridge grads.
+    grad_attack = -grad_attack + 2 * IDENTIFIABILITY_PENALTY * attack.mean() / n_teams + 2 * RIDGE_PENALTY * attack
+    grad_defence = -grad_defence + 2 * IDENTIFIABILITY_PENALTY * defence.mean() / n_teams + 2 * RIDGE_PENALTY * defence
+    grad_home_adv = -grad_home_adv
+    grad_rho = -grad_rho
+
+    return np.concatenate([grad_attack, grad_defence, [grad_home_adv, grad_rho]])
+
+
 def fit_dixon_coles(
     matches: pd.DataFrame,
     xi: float = DEFAULT_XI,
@@ -219,11 +314,16 @@ def fit_dixon_coles(
     if use_elo_covariate:
         bounds += [(-2, 2)]
 
+    jac = None
+    if not use_elo_covariate:
+        jac = _neg_log_likelihood_grad
+
     result = minimize(
         _neg_log_likelihood,
         x0,
         args=(n_teams, home_idx, away_idx, home_goals, away_goals, is_neutral, weights, elo_diff_std),
         method="L-BFGS-B",
+        jac=jac,
         bounds=bounds,
         options={"maxiter": 300},
     )
