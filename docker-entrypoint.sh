@@ -11,4 +11,4 @@ if [ ! -f "ml/artifacts/latest.pkl" ]; then
 fi
 
 echo "Starting API server..."
-exec uvicorn api.app.main:app --host 0.0.0.0 --port "${PORT:-8000}"
+exec python -m uvicorn api.app.main:app --host 0.0.0.0 --port "${PORT:-8000}"
