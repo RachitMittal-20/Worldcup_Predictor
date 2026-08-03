@@ -54,7 +54,9 @@ RIDGE_PENALTY = 0.001
 RHO_BOUNDS = (-0.2, 0.2)
 
 
-def tau_correction(x: np.ndarray, y: np.ndarray, lam_home: np.ndarray, lam_away: np.ndarray, rho: float) -> np.ndarray:
+def tau_correction(
+    x: np.ndarray, y: np.ndarray, lam_home: np.ndarray, lam_away: np.ndarray, rho: float
+) -> np.ndarray:
     """Dixon-Coles low-score correction, vectorized."""
     out = np.ones_like(lam_home, dtype=float)
     m00 = (x == 0) & (y == 0)
@@ -101,7 +103,9 @@ class DixonColesModel:
         lam_away = np.exp(a_away + d_home + self._rating_term(away))
         return float(lam_home), float(lam_away)
 
-    def scoreline_matrix(self, home: str, away: str, neutral: bool = False, max_goals: int = 10) -> np.ndarray:
+    def scoreline_matrix(
+        self, home: str, away: str, neutral: bool = False, max_goals: int = 10
+    ) -> np.ndarray:
         """P(home scores i, away scores j) for i, j in [0, max_goals], with
         the Dixon-Coles tau correction applied to the four low-score cells."""
         lam_home, lam_away = self.expected_goals(home, away, neutral)
@@ -111,13 +115,21 @@ class DixonColesModel:
         matrix = np.outer(p_home, p_away)
 
         xx, yy = np.meshgrid(goals, goals, indexing="ij")
-        tau = tau_correction(xx, yy, np.full_like(xx, lam_home, dtype=float), np.full_like(yy, lam_away, dtype=float), self.rho)
+        tau = tau_correction(
+            xx,
+            yy,
+            np.full_like(xx, lam_home, dtype=float),
+            np.full_like(yy, lam_away, dtype=float),
+            self.rho,
+        )
         matrix = matrix * tau
         matrix = np.clip(matrix, 0, None)
         matrix = matrix / matrix.sum()
         return matrix
 
-    def outcome_probabilities(self, home: str, away: str, neutral: bool = False, max_goals: int = 10) -> dict[str, float]:
+    def outcome_probabilities(
+        self, home: str, away: str, neutral: bool = False, max_goals: int = 10
+    ) -> dict[str, float]:
         m = self.scoreline_matrix(home, away, neutral, max_goals)
         p_home_win = float(np.tril(m, -1).sum())
         p_draw = float(np.trace(m))
@@ -250,17 +262,25 @@ def _neg_log_likelihood_grad(
 
     grad_attack = np.zeros(n_teams)
     grad_defence = np.zeros(n_teams)
-    np.add.at(grad_attack, home_idx, total_grad_home)   # u_home depends on a_home
+    np.add.at(grad_attack, home_idx, total_grad_home)  # u_home depends on a_home
     np.add.at(grad_defence, away_idx, total_grad_home)  # u_home depends on d_away
-    np.add.at(grad_attack, away_idx, total_grad_away)   # u_away depends on a_away
+    np.add.at(grad_attack, away_idx, total_grad_away)  # u_away depends on a_away
     np.add.at(grad_defence, home_idx, total_grad_away)  # u_away depends on d_home
 
     grad_home_adv = float(np.sum(total_grad_home * (~is_neutral)))
     grad_rho = float(np.sum(weights * dtau_drho / tau))
 
     # Negate (we're computing grad of NLL = -LL), then add penalty/ridge grads.
-    grad_attack = -grad_attack + 2 * IDENTIFIABILITY_PENALTY * attack.mean() / n_teams + 2 * RIDGE_PENALTY * attack
-    grad_defence = -grad_defence + 2 * IDENTIFIABILITY_PENALTY * defence.mean() / n_teams + 2 * RIDGE_PENALTY * defence
+    grad_attack = (
+        -grad_attack
+        + 2 * IDENTIFIABILITY_PENALTY * attack.mean() / n_teams
+        + 2 * RIDGE_PENALTY * attack
+    )
+    grad_defence = (
+        -grad_defence
+        + 2 * IDENTIFIABILITY_PENALTY * defence.mean() / n_teams
+        + 2 * RIDGE_PENALTY * defence
+    )
     grad_home_adv = -grad_home_adv
     grad_rho = -grad_rho
 
@@ -321,7 +341,16 @@ def fit_dixon_coles(
     result = minimize(
         _neg_log_likelihood,
         x0,
-        args=(n_teams, home_idx, away_idx, home_goals, away_goals, is_neutral, weights, elo_diff_std),
+        args=(
+            n_teams,
+            home_idx,
+            away_idx,
+            home_goals,
+            away_goals,
+            is_neutral,
+            weights,
+            elo_diff_std,
+        ),
         method="L-BFGS-B",
         jac=jac,
         bounds=bounds,
@@ -336,7 +365,15 @@ def fit_dixon_coles(
     elo_beta = params[2 * n_teams + 2] if use_elo_covariate else None
 
     log_likelihood = -_neg_log_likelihood(
-        params, n_teams, home_idx, away_idx, home_goals, away_goals, is_neutral, weights, elo_diff_std
+        params,
+        n_teams,
+        home_idx,
+        away_idx,
+        home_goals,
+        away_goals,
+        is_neutral,
+        weights,
+        elo_diff_std,
     )
 
     return DixonColesModel(

@@ -12,7 +12,6 @@ from __future__ import annotations
 import logging
 import time
 import uuid
-
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
@@ -68,7 +67,11 @@ async def request_logging(request: Request, call_next):
     elapsed_ms = (time.time() - start) * 1000
     logger.info(
         "request_id=%s method=%s path=%s status=%s duration_ms=%.1f",
-        request_id, request.method, request.url.path, response.status_code, elapsed_ms,
+        request_id,
+        request.method,
+        request.url.path,
+        response.status_code,
+        elapsed_ms,
     )
     response.headers["X-Request-ID"] = request_id
     return response

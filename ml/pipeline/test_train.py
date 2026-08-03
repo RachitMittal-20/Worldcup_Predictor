@@ -1,6 +1,4 @@
-import json
 import pickle
-from pathlib import Path
 
 import pandas as pd
 
@@ -12,6 +10,7 @@ def test_train_produces_versioned_artifact(tmp_path, monkeypatch):
 
     def fake_load_or_build():
         import numpy as np
+
         rng = np.random.default_rng(0)
         teams = [f"Team{i}" for i in range(8)]
         strength = {t: rng.normal(0, 0.4) for t in teams}
@@ -21,12 +20,18 @@ def test_train_produces_versioned_artifact(tmp_path, monkeypatch):
             home, away = rng.choice(teams, size=2, replace=False)
             lam_h = np.exp(0.3 + strength[home] - strength[away])
             lam_a = np.exp(strength[away] - strength[home])
-            rows.append({
-                "date": start + pd.Timedelta(days=k),
-                "home_team": home, "away_team": away,
-                "home_score": int(rng.poisson(lam_h)), "away_score": int(rng.poisson(lam_a)),
-                "is_neutral": False, "tier": "friendly", "tier_weight": 1.0,
-            })
+            rows.append(
+                {
+                    "date": start + pd.Timedelta(days=k),
+                    "home_team": home,
+                    "away_team": away,
+                    "home_score": int(rng.poisson(lam_h)),
+                    "away_score": int(rng.poisson(lam_a)),
+                    "is_neutral": False,
+                    "tier": "friendly",
+                    "tier_weight": 1.0,
+                }
+            )
         return pd.DataFrame(rows)
 
     monkeypatch.setattr(train_module, "load_or_build", fake_load_or_build)
@@ -45,8 +50,9 @@ def test_train_produces_versioned_artifact(tmp_path, monkeypatch):
 
 
 def test_train_version_includes_timestamp(tmp_path, monkeypatch):
-    import ml.pipeline.train as train_module
     import numpy as np
+
+    import ml.pipeline.train as train_module
 
     def fake_load_or_build():
         rng = np.random.default_rng(1)
@@ -55,12 +61,18 @@ def test_train_version_includes_timestamp(tmp_path, monkeypatch):
         start = pd.Timestamp("2020-01-01")
         for k in range(100):
             home, away = rng.choice(teams, size=2, replace=False)
-            rows.append({
-                "date": start + pd.Timedelta(days=k),
-                "home_team": home, "away_team": away,
-                "home_score": int(rng.poisson(1.3)), "away_score": int(rng.poisson(1.1)),
-                "is_neutral": False, "tier": "friendly", "tier_weight": 1.0,
-            })
+            rows.append(
+                {
+                    "date": start + pd.Timedelta(days=k),
+                    "home_team": home,
+                    "away_team": away,
+                    "home_score": int(rng.poisson(1.3)),
+                    "away_score": int(rng.poisson(1.1)),
+                    "is_neutral": False,
+                    "tier": "friendly",
+                    "tier_weight": 1.0,
+                }
+            )
         return pd.DataFrame(rows)
 
     monkeypatch.setattr(train_module, "load_or_build", fake_load_or_build)

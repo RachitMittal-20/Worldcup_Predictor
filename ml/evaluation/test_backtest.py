@@ -22,16 +22,19 @@ def _synthetic_matches(n_years=6, matches_per_year=150, seed=0) -> pd.DataFrame:
             lam_h = np.exp(0.3 + strength[home] - strength[away])
             lam_a = np.exp(strength[away] - strength[home])
             day_of_year = int(rng.integers(0, 365))
-            rows.append({
-                "date": pd.Timestamp(f"{2015 + year_offset}-01-01") + pd.Timedelta(days=day_of_year),
-                "home_team": home,
-                "away_team": away,
-                "home_score": int(rng.poisson(lam_h)),
-                "away_score": int(rng.poisson(lam_a)),
-                "is_neutral": False,
-                "tier": "friendly",
-                "tier_weight": 1.0,
-            })
+            rows.append(
+                {
+                    "date": pd.Timestamp(f"{2015 + year_offset}-01-01")
+                    + pd.Timedelta(days=day_of_year),
+                    "home_team": home,
+                    "away_team": away,
+                    "home_score": int(rng.poisson(lam_h)),
+                    "away_score": int(rng.poisson(lam_a)),
+                    "is_neutral": False,
+                    "tier": "friendly",
+                    "tier_weight": 1.0,
+                }
+            )
     return pd.DataFrame(rows).sort_values("date").reset_index(drop=True)
 
 
@@ -66,7 +69,10 @@ def test_accuracy_basic():
 
 def test_calibration_table_nonempty():
     rng = np.random.default_rng(0)
-    probs = [{"home_win": p, "draw": (1 - p) / 2, "away_win": (1 - p) / 2} for p in rng.uniform(0.34, 0.9, 100)]
+    probs = [
+        {"home_win": p, "draw": (1 - p) / 2, "away_win": (1 - p) / 2}
+        for p in rng.uniform(0.34, 0.9, 100)
+    ]
     actuals = [rng.choice(["home_win", "draw", "away_win"]) for _ in range(100)]
     table = calibration_table(probs, actuals)
     assert len(table) > 0
@@ -80,7 +86,9 @@ def test_walk_forward_never_leaks(tmp_path):
     the assertion lives inside run_walk_forward_backtest itself."""
     matches = _synthetic_matches()
     checkpoint = tmp_path / "backtest.json"
-    result = run_walk_forward_backtest(matches, start_year=2017, end_year=2020, checkpoint_path=checkpoint)
+    result = run_walk_forward_backtest(
+        matches, start_year=2017, end_year=2020, checkpoint_path=checkpoint
+    )
     assert result["complete"] is True
     assert len(result["year_results"]) > 0
 
@@ -103,7 +111,9 @@ def test_dc_beats_or_matches_base_rate_on_synthetic_signal(tmp_path):
     baseline, which has no team information at all."""
     matches = _synthetic_matches(n_years=5, matches_per_year=200, seed=3)
     checkpoint = tmp_path / "backtest.json"
-    result = run_walk_forward_backtest(matches, start_year=2017, end_year=2019, checkpoint_path=checkpoint)
+    result = run_walk_forward_backtest(
+        matches, start_year=2017, end_year=2019, checkpoint_path=checkpoint
+    )
 
     dc_losses = [r["dc_log_loss"] for r in result["year_results"].values()]
     base_losses = [r["base_rate_log_loss"] for r in result["year_results"].values()]
@@ -113,6 +123,10 @@ def test_dc_beats_or_matches_base_rate_on_synthetic_signal(tmp_path):
 def test_checkpoint_resumes_without_recomputation(tmp_path):
     matches = _synthetic_matches(n_years=4, matches_per_year=100, seed=7)
     checkpoint = tmp_path / "backtest.json"
-    first = run_walk_forward_backtest(matches, start_year=2017, end_year=2018, checkpoint_path=checkpoint)
-    second = run_walk_forward_backtest(matches, start_year=2017, end_year=2018, checkpoint_path=checkpoint)
+    first = run_walk_forward_backtest(
+        matches, start_year=2017, end_year=2018, checkpoint_path=checkpoint
+    )
+    second = run_walk_forward_backtest(
+        matches, start_year=2017, end_year=2018, checkpoint_path=checkpoint
+    )
     assert first["year_results"].keys() == second["year_results"].keys()

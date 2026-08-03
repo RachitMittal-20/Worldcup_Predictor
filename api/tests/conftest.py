@@ -27,12 +27,18 @@ def _build_test_artifact(tmp_path_factory):
         home, away = rng.choice(teams, size=2, replace=False)
         lam_h = np.exp(0.3 + strength[home] - strength[away])
         lam_a = np.exp(strength[away] - strength[home])
-        rows.append({
-            "date": start + pd.Timedelta(days=k),
-            "home_team": home, "away_team": away,
-            "home_score": int(rng.poisson(lam_h)), "away_score": int(rng.poisson(lam_a)),
-            "is_neutral": False, "tier": "friendly", "tier_weight": 1.0,
-        })
+        rows.append(
+            {
+                "date": start + pd.Timedelta(days=k),
+                "home_team": home,
+                "away_team": away,
+                "home_score": int(rng.poisson(lam_h)),
+                "away_score": int(rng.poisson(lam_a)),
+                "is_neutral": False,
+                "tier": "friendly",
+                "tier_weight": 1.0,
+            }
+        )
     matches = pd.DataFrame(rows)
 
     elo = EloEngine().fit(matches)

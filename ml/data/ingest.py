@@ -197,5 +197,7 @@ def load_or_build(force_download: bool = False) -> pd.DataFrame:
 
 if __name__ == "__main__":
     matches = load_or_build(force_download=True)
-    print(f"Loaded {len(matches):,} matches, {matches['date'].min().date()} to {matches['date'].max().date()}")
+    print(
+        f"Loaded {len(matches):,} matches, {matches['date'].min().date()} to {matches['date'].max().date()}"
+    )
     print(matches["tier"].value_counts())

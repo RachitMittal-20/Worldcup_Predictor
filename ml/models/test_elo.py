@@ -1,7 +1,7 @@
 import pandas as pd
 import pytest
 
-from ml.models.elo import EloEngine, INITIAL_RATING, win_probability_from_elo_diff
+from ml.models.elo import INITIAL_RATING, EloEngine, win_probability_from_elo_diff
 
 
 def _match(date, home, away, hs, aw, neutral=False, tier="friendly"):
@@ -43,10 +43,12 @@ def test_winning_team_gains_rating(toy_matches):
 def test_beating_stronger_team_gains_more_than_beating_weaker_team():
     # Build two scenarios: underdog beats a boosted team vs beats an equal team.
     engine = EloEngine()
-    strong_setup = pd.DataFrame([
-        _match("2019-01-01", "Strong", "Filler1", 5, 0, tier="world_cup"),
-        _match("2019-02-01", "Strong", "Filler2", 5, 0, tier="world_cup"),
-    ])
+    strong_setup = pd.DataFrame(
+        [
+            _match("2019-01-01", "Strong", "Filler1", 5, 0, tier="world_cup"),
+            _match("2019-02-01", "Strong", "Filler2", 5, 0, tier="world_cup"),
+        ]
+    )
     engine.fit(strong_setup)
     assert engine.current_rating("Strong") > INITIAL_RATING
 

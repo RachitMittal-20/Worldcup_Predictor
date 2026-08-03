@@ -1,5 +1,7 @@
 # World Cup Match Predictor
 
+[![CI](https://github.com/RachitMittal-20/Worldcup_Predictor/actions/workflows/ci.yml/badge.svg)](https://github.com/RachitMittal-20/Worldcup_Predictor/actions/workflows/ci.yml)
+
 A time-weighted Dixon-Coles goal model with Elo-based team strength ratings, predicting
 win/draw/loss probabilities and scoreline distributions for international football matches.
 

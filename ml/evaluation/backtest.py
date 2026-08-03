@@ -32,7 +32,7 @@ is fair:
 from __future__ import annotations
 
 import json
-from dataclasses import asdict, dataclass
+from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
@@ -83,7 +83,9 @@ def accuracy(probs: list[dict[str, float]], actuals: list[str]) -> float:
     return correct / len(actuals)
 
 
-def calibration_table(probs: list[dict[str, float]], actuals: list[str], n_bins: int = 10) -> list[dict]:
+def calibration_table(
+    probs: list[dict[str, float]], actuals: list[str], n_bins: int = 10
+) -> list[dict]:
     """Bins predictions by predicted probability of the outcome that was
     actually predicted as most likely, and reports observed frequency in
     each bin -- a well-calibrated model has observed ~= predicted per bin."""
@@ -101,16 +103,20 @@ def calibration_table(probs: list[dict[str, float]], actuals: list[str], n_bins:
     rows = []
     for i in range(n_bins):
         lo, hi = bins[i], bins[i + 1]
-        mask = (predicted_conf >= lo) & (predicted_conf < hi if i < n_bins - 1 else predicted_conf <= hi)
+        mask = (predicted_conf >= lo) & (
+            predicted_conf < hi if i < n_bins - 1 else predicted_conf <= hi
+        )
         if mask.sum() == 0:
             continue
-        rows.append({
-            "bin_low": round(float(lo), 3),
-            "bin_high": round(float(hi), 3),
-            "n": int(mask.sum()),
-            "mean_predicted": round(float(predicted_conf[mask].mean()), 4),
-            "observed_accuracy": round(float(was_correct[mask].mean()), 4),
-        })
+        rows.append(
+            {
+                "bin_low": round(float(lo), 3),
+                "bin_high": round(float(hi), 3),
+                "n": int(mask.sum()),
+                "mean_predicted": round(float(predicted_conf[mask].mean()), 4),
+                "observed_accuracy": round(float(was_correct[mask].mean()), 4),
+            }
+        )
     return rows
 
 
@@ -139,7 +145,10 @@ def _elo_only_probs(elo: EloEngine, test: pd.DataFrame) -> list[dict[str, float]
 
 
 def _dc_probs(model: DixonColesModel, test: pd.DataFrame) -> list[dict[str, float]]:
-    return [model.outcome_probabilities(row.home_team, row.away_team, row.is_neutral) for row in test.itertuples()]
+    return [
+        model.outcome_probabilities(row.home_team, row.away_team, row.is_neutral)
+        for row in test.itertuples()
+    ]
 
 
 @dataclass
@@ -186,7 +195,7 @@ def run_walk_forward_backtest(
             saved = json.load(f)
             year_results = {int(k): v for k, v in saved.get("year_results", {}).items()}
 
-    all_probs, all_no_tau_probs, all_elo_probs, all_base_probs, all_actuals = [], [], [], [], []
+    all_probs, all_actuals = [], []
 
     for year in range(start_year, end_year + 1):
         cutoff = pd.Timestamp(f"{year}-01-01")
@@ -195,7 +204,9 @@ def run_walk_forward_backtest(
         if lookback_years is not None:
             window_start = cutoff - pd.DateOffset(years=lookback_years)
             train = elo_train[elo_train["date"] >= window_start].reset_index(drop=True)
-        test = matches[(matches["date"] >= cutoff) & (matches["date"] < pd.Timestamp(f"{year+1}-01-01"))].reset_index(drop=True)
+        test = matches[
+            (matches["date"] >= cutoff) & (matches["date"] < pd.Timestamp(f"{year + 1}-01-01"))
+        ].reset_index(drop=True)
 
         if len(test) == 0 or len(train) < 200:
             continue
@@ -222,6 +233,7 @@ def run_walk_forward_backtest(
 
             # rho=0 variant isolates the tau correction's contribution.
             import copy
+
             no_tau_model = copy.deepcopy(model)
             no_tau_model.rho = 0.0
 

@@ -6,6 +6,7 @@ from fastapi.testclient import TestClient
 def client():
     # Import after conftest has set ARTIFACT_PATH / DATABASE_URL env vars.
     from api.app.main import app
+
     with TestClient(app) as c:
         yield c
 
@@ -35,7 +36,15 @@ def test_list_teams_filtered(client):
 
 
 def test_predict_success(client):
-    resp = client.post("/predict", json={"home_team": "Brazil", "away_team": "Argentina", "neutral": True, "n_simulations": 2000})
+    resp = client.post(
+        "/predict",
+        json={
+            "home_team": "Brazil",
+            "away_team": "Argentina",
+            "neutral": True,
+            "n_simulations": 2000,
+        },
+    )
     assert resp.status_code == 200
     body = resp.json()
     total = body["p_home"] + body["p_draw"] + body["p_away"]
@@ -55,12 +64,16 @@ def test_predict_identical_teams_rejected(client):
 
 
 def test_predict_invalid_n_simulations(client):
-    resp = client.post("/predict", json={"home_team": "Brazil", "away_team": "Argentina", "n_simulations": 10})
+    resp = client.post(
+        "/predict", json={"home_team": "Brazil", "away_team": "Argentina", "n_simulations": 10}
+    )
     assert resp.status_code == 422
 
 
 def test_predict_logs_to_recent(client):
-    client.post("/predict", json={"home_team": "Spain", "away_team": "England", "n_simulations": 1000})
+    client.post(
+        "/predict", json={"home_team": "Spain", "away_team": "England", "n_simulations": 1000}
+    )
     resp = client.get("/predictions/recent?limit=5")
     assert resp.status_code == 200
     entries = resp.json()

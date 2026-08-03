@@ -13,7 +13,7 @@ import uuid
 
 from sqlalchemy import JSON, Boolean, DateTime, Float, ForeignKey, Integer, String
 from sqlalchemy.dialects.postgresql import JSONB
-from sqlalchemy.orm import Mapped, mapped_column, relationship
+from sqlalchemy.orm import Mapped, mapped_column
 
 from api.app.db.base import Base
 
@@ -31,7 +31,9 @@ class Team(Base):
     name: Mapped[str] = mapped_column(String, unique=True, index=True, nullable=False)
     confederation: Mapped[str | None] = mapped_column(String, nullable=True)
     current_elo: Mapped[float] = mapped_column(Float, default=1500.0)
-    updated_at: Mapped[dt.datetime] = mapped_column(DateTime, default=dt.datetime.utcnow, onupdate=dt.datetime.utcnow)
+    updated_at: Mapped[dt.datetime] = mapped_column(
+        DateTime, default=dt.datetime.utcnow, onupdate=dt.datetime.utcnow
+    )
 
 
 class Match(Base):
@@ -83,7 +85,9 @@ class Prediction(Base):
     top_scorelines: Mapped[list | None] = mapped_column(JSONType, nullable=True)
 
     model_version: Mapped[str] = mapped_column(String, nullable=False)
-    created_at: Mapped[dt.datetime] = mapped_column(DateTime, default=dt.datetime.utcnow, index=True)
+    created_at: Mapped[dt.datetime] = mapped_column(
+        DateTime, default=dt.datetime.utcnow, index=True
+    )
 
     resolved_at: Mapped[dt.datetime | None] = mapped_column(DateTime, nullable=True)
     actual_outcome: Mapped[str | None] = mapped_column(String, nullable=True)

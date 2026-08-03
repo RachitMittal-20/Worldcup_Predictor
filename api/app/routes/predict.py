@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 
 from api.app.db.base import get_db
 from api.app.db.models import Prediction, Team
-from api.app.schemas import PredictRequest, PredictResponse, PredictionLogEntry, ScorelineProb
+from api.app.schemas import PredictionLogEntry, PredictRequest, PredictResponse, ScorelineProb
 from api.app.services.model import model_service
 from ml.models.simulate import simulate_match
 
@@ -33,7 +33,9 @@ def predict(req: PredictRequest, db: Session = Depends(get_db)) -> PredictRespon
     if req.away_team not in known_teams:
         raise HTTPException(status_code=404, detail=f"Unknown team: {req.away_team}")
 
-    result = simulate_match(model, req.home_team, req.away_team, neutral=req.neutral, n=req.n_simulations)
+    result = simulate_match(
+        model, req.home_team, req.away_team, neutral=req.neutral, n=req.n_simulations
+    )
 
     home_elo = model_service.elo_for(req.home_team)
     away_elo = model_service.elo_for(req.away_team)
@@ -51,7 +53,10 @@ def predict(req: PredictRequest, db: Session = Depends(get_db)) -> PredictRespon
         p_away=result.away_win,
         expected_goals_home=result.expected_goals_home,
         expected_goals_away=result.expected_goals_away,
-        top_scorelines=[{"home_goals": h, "away_goals": a, "probability": p} for (h, a), p in result.top_scorelines],
+        top_scorelines=[
+            {"home_goals": h, "away_goals": a, "probability": p}
+            for (h, a), p in result.top_scorelines
+        ],
         model_version=model_service.version,
         created_at=dt.datetime.utcnow(),
     )
@@ -67,7 +72,10 @@ def predict(req: PredictRequest, db: Session = Depends(get_db)) -> PredictRespon
         p_away=result.away_win,
         expected_goals_home=result.expected_goals_home,
         expected_goals_away=result.expected_goals_away,
-        top_scorelines=[ScorelineProb(home_goals=h, away_goals=a, probability=p) for (h, a), p in result.top_scorelines],
+        top_scorelines=[
+            ScorelineProb(home_goals=h, away_goals=a, probability=p)
+            for (h, a), p in result.top_scorelines
+        ],
         home_elo=home_elo,
         away_elo=away_elo,
         model_version=model_service.version,

@@ -20,15 +20,17 @@ def _synthetic_matches(n=800, seed=0) -> pd.DataFrame:
         home, away = rng.choice(teams, size=2, replace=False)
         lam_h = np.exp(0.3 + strength[home] - strength[away])
         lam_a = np.exp(strength[away] - strength[home])
-        rows.append({
-            "date": start + pd.Timedelta(days=k),
-            "home_team": home,
-            "away_team": away,
-            "home_score": rng.poisson(lam_h),
-            "away_score": rng.poisson(lam_a),
-            "is_neutral": False,
-            "tier_weight": 1.0,
-        })
+        rows.append(
+            {
+                "date": start + pd.Timedelta(days=k),
+                "home_team": home,
+                "away_team": away,
+                "home_score": rng.poisson(lam_h),
+                "away_score": rng.poisson(lam_a),
+                "is_neutral": False,
+                "tier_weight": 1.0,
+            }
+        )
     return pd.DataFrame(rows)
 
 
@@ -59,15 +61,17 @@ def test_stronger_team_wins_more_often(model):
     rows = []
     start = pd.Timestamp("2015-01-01")
     for k in range(80):
-        rows.append({
-            "date": start + pd.Timedelta(days=k),
-            "home_team": "Strong",
-            "away_team": "Weak",
-            "home_score": 3,
-            "away_score": 0,
-            "is_neutral": False,
-            "tier_weight": 1.0,
-        })
+        rows.append(
+            {
+                "date": start + pd.Timedelta(days=k),
+                "home_team": "Strong",
+                "away_team": "Weak",
+                "home_score": 3,
+                "away_score": 0,
+                "is_neutral": False,
+                "tier_weight": 1.0,
+            }
+        )
     strong_model = fit_dixon_coles(pd.DataFrame(rows))
     result = simulate_match(strong_model, "Strong", "Weak", n=10_000, rng=np.random.default_rng(2))
     assert result.home_win > result.away_win
@@ -99,15 +103,19 @@ def test_knockout_tie_favors_stronger_team():
     rows = []
     start = pd.Timestamp("2015-01-01")
     for k in range(80):
-        rows.append({
-            "date": start + pd.Timedelta(days=k),
-            "home_team": "Strong",
-            "away_team": "Weak",
-            "home_score": 3,
-            "away_score": 0,
-            "is_neutral": False,
-            "tier_weight": 1.0,
-        })
+        rows.append(
+            {
+                "date": start + pd.Timedelta(days=k),
+                "home_team": "Strong",
+                "away_team": "Weak",
+                "home_score": 3,
+                "away_score": 0,
+                "is_neutral": False,
+                "tier_weight": 1.0,
+            }
+        )
     strong_model = fit_dixon_coles(pd.DataFrame(rows))
-    result = simulate_knockout_tie(strong_model, "Strong", "Weak", neutral=True, n=8_000, rng=np.random.default_rng(6))
+    result = simulate_knockout_tie(
+        strong_model, "Strong", "Weak", neutral=True, n=8_000, rng=np.random.default_rng(6)
+    )
     assert result["team_a_advances"] > result["team_b_advances"]

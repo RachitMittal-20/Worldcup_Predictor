@@ -81,7 +81,9 @@ def simulate_match(
     )
 
 
-def _sample_scorelines(matrix: np.ndarray, n: int, rng: np.random.Generator) -> tuple[np.ndarray, np.ndarray]:
+def _sample_scorelines(
+    matrix: np.ndarray, n: int, rng: np.random.Generator
+) -> tuple[np.ndarray, np.ndarray]:
     """Draw n (home_goals, away_goals) pairs from the flattened joint
     probability matrix -- this samples from the CORRELATED (tau-adjusted)
     distribution, not independent marginals, so the simulation matches what
@@ -95,7 +97,9 @@ def _sample_scorelines(matrix: np.ndarray, n: int, rng: np.random.Generator) -> 
     return home_goals, away_goals
 
 
-def analytic_outcome_probabilities(model: DixonColesModel, home: str, away: str, neutral: bool = False) -> dict[str, float]:
+def analytic_outcome_probabilities(
+    model: DixonColesModel, home: str, away: str, neutral: bool = False
+) -> dict[str, float]:
     """The exact (non-simulated) outcome probabilities, for comparison against
     simulate_match in tests."""
     return model.outcome_probabilities(home, away, neutral)

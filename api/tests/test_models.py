@@ -93,10 +93,16 @@ def test_prediction_resolution_updates_outcome(session):
 
     p = Prediction(
         match_key="portugal-morocco-2026-06-20",
-        home_team_id=home.id, away_team_id=away.id, neutral=True,
-        p_home=0.5, p_draw=0.25, p_away=0.25,
-        expected_goals_home=1.5, expected_goals_away=1.0,
-        model_version="v1.0.0-abc123", created_at=dt.datetime.utcnow(),
+        home_team_id=home.id,
+        away_team_id=away.id,
+        neutral=True,
+        p_home=0.5,
+        p_draw=0.25,
+        p_away=0.25,
+        expected_goals_home=1.5,
+        expected_goals_away=1.0,
+        model_version="v1.0.0-abc123",
+        created_at=dt.datetime.utcnow(),
     )
     session.add(p)
     session.commit()

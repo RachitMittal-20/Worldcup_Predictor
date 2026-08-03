@@ -35,7 +35,13 @@ DEFAULT_LOOKBACK_YEARS = 15
 
 def _git_sha() -> str:
     try:
-        return subprocess.check_output(["git", "rev-parse", "--short", "HEAD"], stderr=subprocess.DEVNULL).decode().strip()
+        return (
+            subprocess.check_output(
+                ["git", "rev-parse", "--short", "HEAD"], stderr=subprocess.DEVNULL
+            )
+            .decode()
+            .strip()
+        )
     except Exception:
         return "nogit"
 
@@ -53,7 +59,9 @@ def train(cutoff: str, output_dir: Path, lookback_years: int = DEFAULT_LOOKBACK_
     elo = EloEngine().fit(elo_train)
     elo_lookup = {t: elo.current_rating(t) for t in elo.histories}
 
-    model = fit_dixon_coles(dc_train, reference_date=cutoff_ts, elo_lookup=elo_lookup, use_elo_covariate=False)
+    model = fit_dixon_coles(
+        dc_train, reference_date=cutoff_ts, elo_lookup=elo_lookup, use_elo_covariate=False
+    )
 
     holdout = matches[
         (matches["date"] >= cutoff_ts) & (matches["date"] < cutoff_ts + pd.DateOffset(days=90))
@@ -118,9 +126,17 @@ def train(cutoff: str, output_dir: Path, lookback_years: int = DEFAULT_LOOKBACK_
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Train the Dixon-Coles + Elo model and save a versioned artifact.")
-    parser.add_argument("--cutoff", required=True, help="Train on all matches strictly before this date (YYYY-MM-DD).")
-    parser.add_argument("--output", default="ml/artifacts", help="Output directory for the artifact.")
+    parser = argparse.ArgumentParser(
+        description="Train the Dixon-Coles + Elo model and save a versioned artifact."
+    )
+    parser.add_argument(
+        "--cutoff",
+        required=True,
+        help="Train on all matches strictly before this date (YYYY-MM-DD).",
+    )
+    parser.add_argument(
+        "--output", default="ml/artifacts", help="Output directory for the artifact."
+    )
     parser.add_argument("--lookback-years", type=int, default=DEFAULT_LOOKBACK_YEARS)
     args = parser.parse_args()
 
