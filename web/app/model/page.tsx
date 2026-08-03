@@ -8,9 +8,6 @@ export default function ModelPage() {
   return (
     <main className="flex flex-col gap-10 pb-16">
       <header className="flex flex-col gap-2 pt-4">
-        <Link href="/" className="text-sm text-emerald-500 hover:text-emerald-400">
-          &larr; Back to predictor
-        </Link>
         <h1 className="text-2xl font-semibold text-neutral-50">How the model works</h1>
         <p className="max-w-2xl text-sm text-neutral-400">
           A time-weighted Dixon-Coles goal model with Elo-based team strength. This page walks

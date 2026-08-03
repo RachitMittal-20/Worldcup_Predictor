@@ -1,7 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
 import Image from "next/image";
-import Link from "next/link";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 
 export const metadata = { title: "Validation — World Cup Match Predictor" };
@@ -49,9 +48,6 @@ export default function ValidationPage() {
   return (
     <main className="flex flex-col gap-10 pb-16">
       <header className="flex flex-col gap-2 pt-4">
-        <Link href="/" className="text-sm text-emerald-500 hover:text-emerald-400">
-          &larr; Back to predictor
-        </Link>
         <h1 className="text-2xl font-semibold text-neutral-50">Validation</h1>
         <p className="max-w-2xl text-sm text-neutral-400">
           Strict walk-forward backtest: for each year, the model is fit only on matches strictly
@@ -193,3 +189,4 @@ export default function ValidationPage() {
     </main>
   );
 }
+

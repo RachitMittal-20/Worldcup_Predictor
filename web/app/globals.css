@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 :root {
-  --background: #0a0f0d;
+  --background: #060908;
   --foreground: #f5f5f4;
 }
 
@@ -9,6 +9,36 @@ body {
   background: var(--background);
   color: var(--foreground);
   font-family: ui-sans-serif, system-ui, -apple-system, sans-serif;
+  min-height: 100vh;
+}
+
+/* Layered radial glow + faint pitch-line grid, fixed so it doesn't scroll
+   with content. Kept subtle -- this is a background texture, not a motif
+   that competes with the data. */
+.app-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background:
+    radial-gradient(60rem 40rem at 20% -10%, rgba(16, 185, 129, 0.10), transparent 60%),
+    radial-gradient(50rem 35rem at 100% 0%, rgba(56, 189, 248, 0.06), transparent 60%),
+    linear-gradient(to bottom, #060908, #0a0f0d 40%, #060908);
+}
+
+.app-backdrop::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+  background-size: 64px 64px;
+  mask-image: radial-gradient(ellipse 80% 60% at 50% 0%, black 40%, transparent 100%);
+}
+
+::selection {
+  background: rgba(16, 185, 129, 0.35);
+  color: white;
 }
 
 @media (prefers-reduced-motion: reduce) {
