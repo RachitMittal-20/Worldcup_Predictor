@@ -64,6 +64,35 @@ body {
   40% { transform: scale(1); opacity: 1; }
 }
 
+/* Chart backdrop: slow upward drift + a gentle horizontal sway so the
+   line reads as "trending" rather than a static decorative squiggle. */
+.chart-line {
+  animation: chart-drift 26s ease-in-out infinite alternate;
+}
+.chart-line-green {
+  animation-duration: 26s;
+}
+.chart-line-red {
+  animation-duration: 32s;
+  animation-direction: alternate-reverse;
+}
+
+@keyframes chart-drift {
+  0% { transform: translate(0%, 4%) scaleY(1); }
+  50% { transform: translate(-2%, -2%) scaleY(1.04); }
+  100% { transform: translate(2%, -6%) scaleY(1.08); }
+}
+
+/* Stronger glassmorphism for the model/validation pages -- heavier blur,
+   more saturation, and a touch more transparency than the default card so
+   the animated chart lines behind it are visible through the panel. */
+.glass-page .ui-card {
+  background: rgba(255, 255, 255, 0.035);
+  backdrop-filter: blur(22px) saturate(160%);
+  -webkit-backdrop-filter: blur(22px) saturate(160%);
+  border-color: rgba(255, 255, 255, 0.09);
+}
+
 ::selection {
   background: rgba(16, 185, 129, 0.35);
   color: white;
@@ -77,4 +106,5 @@ body {
     scroll-behavior: auto !important;
   }
   .app-backdrop { animation: none !important; }
+  .chart-line { animation: none !important; }
 }

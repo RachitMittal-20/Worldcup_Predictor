@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import Image from "next/image";
+import { ChartBackdrop } from "@/components/layout/chart-backdrop";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 
 export const metadata = { title: "Validation — World Cup Match Predictor" };
@@ -46,7 +47,9 @@ export default function ValidationPage() {
   const baseAvg = avg(years.map((y) => y.base_rate_log_loss));
 
   return (
-    <main className="flex flex-col gap-10 pb-16">
+    <>
+      <ChartBackdrop />
+      <main className="glass-page flex flex-col gap-10 pb-16">
       <header className="flex flex-col gap-2 pt-4">
         <h1 className="text-2xl font-semibold text-neutral-50">Validation</h1>
         <p className="max-w-2xl text-sm text-neutral-400">
@@ -186,7 +189,8 @@ export default function ValidationPage() {
           </ul>
         </CardContent>
       </Card>
-    </main>
+      </main>
+    </>
   );
 }
 

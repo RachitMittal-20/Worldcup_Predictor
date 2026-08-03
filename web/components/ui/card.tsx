@@ -10,7 +10,7 @@ function Card({ className, ...props }: HTMLMotionProps<"div">) {
       whileHover={{ y: -3, boxShadow: "0 24px 48px -20px rgba(16,185,129,0.18)" }}
       transition={{ type: "spring", stiffness: 300, damping: 24 }}
       className={cn(
-        "relative overflow-hidden rounded-2xl border border-white/[0.06] bg-white/[0.02] shadow-[0_1px_0_0_rgba(255,255,255,0.03)_inset,0_20px_40px_-24px_rgba(0,0,0,0.6)] backdrop-blur-sm",
+        "ui-card relative overflow-hidden rounded-2xl border border-white/[0.06] bg-white/[0.02] shadow-[0_1px_0_0_rgba(255,255,255,0.03)_inset,0_20px_40px_-24px_rgba(0,0,0,0.6)] backdrop-blur-sm",
         "before:absolute before:inset-x-0 before:top-0 before:h-px before:bg-gradient-to-r before:from-transparent before:via-white/15 before:to-transparent",
         className
       )}

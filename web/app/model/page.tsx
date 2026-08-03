@@ -1,12 +1,15 @@
 import Image from "next/image";
 import Link from "next/link";
+import { ChartBackdrop } from "@/components/layout/chart-backdrop";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 
 export const metadata = { title: "Model methodology — World Cup Match Predictor" };
 
 export default function ModelPage() {
   return (
-    <main className="flex flex-col gap-10 pb-16">
+    <>
+      <ChartBackdrop />
+      <main className="glass-page flex flex-col gap-10 pb-16">
       <header className="flex flex-col gap-2 pt-4">
         <h1 className="text-2xl font-semibold text-neutral-50">How the model works</h1>
         <p className="max-w-2xl text-sm text-neutral-400">
@@ -150,6 +153,7 @@ tau(x,y) = 1                          for all other (x, y)`}
           See validation results &rarr;
         </Link>
       </div>
-    </main>
+      </main>
+    </>
   );
 }
