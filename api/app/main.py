@@ -52,7 +52,8 @@ app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:3000", "https://*.vercel.app"],
+    allow_origins=["http://localhost:3000", "https://web-three-rho-38.vercel.app"],
+    allow_origin_regex=r"https://web-[a-z0-9]+-rachit-mittals-projects-1ffefed8\.vercel\.app",
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
