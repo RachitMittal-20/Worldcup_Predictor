@@ -9,7 +9,7 @@ export default function ModelPage() {
   return (
     <>
       <ChartBackdrop />
-      <main className="glass-page flex flex-col gap-10 pb-16">
+      <main className="glass-page relative z-10 flex flex-col gap-10 pb-16">
       <header className="flex flex-col gap-2 pt-4">
         <h1 className="text-2xl font-semibold text-neutral-50">How the model works</h1>
         <p className="max-w-2xl text-sm text-neutral-400">
