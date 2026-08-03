@@ -25,19 +25,23 @@ _TODO._
 
 ## Deployment
 
-**API (Railway):**
+**API (Render):**
 1. Push this repo to GitHub (done).
-2. In Railway, create a new project from the GitHub repo, add a Postgres
-   plugin, and Railway will auto-detect `railway.json` / the `Dockerfile`.
-3. Set the `DATABASE_URL` env var (Railway provides this automatically when
-   you attach its Postgres plugin).
+2. In Render, create a new Blueprint from the repo -- it auto-detects
+   `render.yaml`, which provisions both the API web service (built from
+   the root `Dockerfile`) and a Postgres database together.
+3. `DATABASE_URL` is wired automatically from the blueprint (Render injects
+   the Postgres connection string as an env var on the web service).
 4. On first boot, `docker-entrypoint.sh` runs Alembic migrations, trains a
-   model artifact if none exists, then starts `uvicorn`. Health check is
-   `/health`.
+   model artifact if none exists, then starts `uvicorn` on Render's
+   injected `$PORT`. Health check is `/health`.
+5. Render's free-tier web services spin down after inactivity and take
+   ~30-60s to wake on the next request -- expect a slow first request after
+   idle periods.
 
 **Frontend (Vercel):**
 1. Import the repo into Vercel, set the root directory to `web/`.
-2. Set `NEXT_PUBLIC_API_URL` to the Railway API's public URL.
+2. Set `NEXT_PUBLIC_API_URL` to the Render API's public URL.
 3. Deploy.
 
 **Local (Docker Compose):**
