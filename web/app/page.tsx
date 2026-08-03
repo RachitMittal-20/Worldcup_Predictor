@@ -36,6 +36,7 @@ export default function Home() {
   const [awayTeam, setAwayTeam] = useState<string | null>(null);
   const [neutral, setNeutral] = useState(false);
   const [swapCount, setSwapCount] = useState(0);
+  const [spinTrigger, setSpinTrigger] = useState(0);
 
   const [result, setResult] = useState<PredictResponse | null>(null);
   const [predicting, setPredicting] = useState(false);
@@ -53,6 +54,7 @@ export default function Home() {
     if (!homeTeam || !awayTeam) return;
     setPredicting(true);
     setPredictError(null);
+    setSpinTrigger((n) => n + 1);
     try {
       const res = await api.predict({ home_team: homeTeam, away_team: awayTeam, neutral, n_simulations: 10000 });
       setResult(res);
@@ -85,8 +87,8 @@ export default function Home() {
         animate="show"
         className="relative flex flex-col items-center gap-4 py-6 text-center"
       >
-        <div className="pointer-events-none absolute inset-x-0 -top-16 h-[28rem] sm:h-[34rem]">
-          <TrophyScene />
+        <div className="pointer-events-none absolute inset-x-0 -top-28 h-[34rem] sm:-top-36 sm:h-[42rem]">
+          <TrophyScene spinTrigger={spinTrigger} />
         </div>
         <motion.div variants={heroItem} className="relative z-10">
           <Badge className="gap-1.5 border-emerald-500/20 bg-emerald-500/10 px-3 py-1 text-emerald-400">

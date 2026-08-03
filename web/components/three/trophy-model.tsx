@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 
@@ -17,8 +17,6 @@ const GOLD_DARK = "#a8822f";
 
 function useTrophyGeometry() {
   return useMemo(() => {
-    // Silhouette points (x = radius at height y), bottom to top -- this is
-    // what LatheGeometry revolves around the Y axis to produce the cup.
     const profile = [
       new THREE.Vector2(0.0, 0.0),
       new THREE.Vector2(0.55, 0.0),
@@ -40,27 +38,53 @@ function useTrophyGeometry() {
   }, []);
 }
 
-function TrophyMesh() {
+interface TrophyMeshProps {
+  /** Increments each time a prediction is triggered. A change is detected
+   * via a ref comparison (not the value itself) and kicks off a temporary
+   * "celebration" spin -- faster rotation plus a scale pulse -- for about
+   * 1.6 seconds before settling back to the ambient idle motion. */
+  spinTrigger: number;
+}
+
+function TrophyMesh({ spinTrigger }: TrophyMeshProps) {
   const groupRef = useRef<THREE.Group>(null);
   const cupGeometry = useTrophyGeometry();
   const pointer = useRef({ x: 0, y: 0 });
+  const boostEndTime = useRef(0);
+  const lastTrigger = useRef(spinTrigger);
+  const elapsed = useRef(0);
+
+  useEffect(() => {
+    if (spinTrigger !== lastTrigger.current) {
+      lastTrigger.current = spinTrigger;
+      boostEndTime.current = elapsed.current + 1.6;
+    }
+  }, [spinTrigger]);
 
   useFrame((state, delta) => {
     if (!groupRef.current) return;
+    elapsed.current = state.clock.elapsedTime;
 
-    // Continuous slow spin -- this is the "always in motion" ambient
-    // behavior, independent of any interaction.
-    groupRef.current.rotation.y += delta * 0.18;
+    const boosting = elapsed.current < boostEndTime.current;
+    const timeLeft = boostEndTime.current - elapsed.current;
+    const boostStrength = boosting ? Math.min(1, timeLeft / 0.5) : 0;
 
-    // Gentle vertical bob.
-    groupRef.current.position.y = Math.sin(state.clock.elapsedTime * 0.6) * 0.08;
+    const idleSpeed = 0.18;
+    const boostSpeed = 5.5;
+    groupRef.current.rotation.y += delta * (idleSpeed + boostStrength * boostSpeed);
 
-    // Subtle parallax tilt toward the pointer position, eased rather than
-    // snapping directly to it.
+    const bobAmount = boosting ? 0.03 : 0.08;
+    groupRef.current.position.y = Math.sin(elapsed.current * 0.6) * bobAmount + boostStrength * 0.12;
+
+    const targetScale = 1 + boostStrength * 0.15;
+    const currentScale = groupRef.current.scale.x;
+    const newScale = currentScale + (targetScale - currentScale) * 0.15;
+    groupRef.current.scale.setScalar(newScale);
+
     pointer.current.x = state.pointer.x;
     pointer.current.y = state.pointer.y;
-    const targetTiltX = pointer.current.y * 0.15;
-    const targetTiltZ = -pointer.current.x * 0.15;
+    const targetTiltX = boosting ? 0 : pointer.current.y * 0.12;
+    const targetTiltZ = boosting ? 0 : -pointer.current.x * 0.12;
     groupRef.current.rotation.x += (targetTiltX - groupRef.current.rotation.x) * 0.05;
     groupRef.current.rotation.z += (targetTiltZ - groupRef.current.rotation.z) * 0.05;
   });
@@ -78,7 +102,7 @@ function TrophyMesh() {
   );
 
   return (
-    <group ref={groupRef} position={[0, 0, 0]} scale={0.85}>
+    <group ref={groupRef} position={[0, 0, 0]} scale={1.3}>
       {/* Cup */}
       <mesh geometry={cupGeometry} material={material} position={[0, 0.55, 0]} />
 
@@ -106,14 +130,14 @@ function TrophyMesh() {
   );
 }
 
-export function TrophyModel() {
+export function TrophyModel({ spinTrigger }: TrophyMeshProps) {
   return (
     <>
       <ambientLight intensity={0.35} />
       <directionalLight position={[3, 4, 2]} intensity={1.4} color="#fff4d6" />
       <directionalLight position={[-3, 1, -2]} intensity={0.5} color="#7dd3fc" />
       <pointLight position={[0, -1, 3]} intensity={0.4} color="#34d399" />
-      <TrophyMesh />
+      <TrophyMesh spinTrigger={spinTrigger} />
     </>
   );
 }

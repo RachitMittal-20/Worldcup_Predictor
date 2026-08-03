@@ -4,6 +4,10 @@ import { Suspense, useEffect, useState } from "react";
 import { Canvas } from "@react-three/fiber";
 import { TrophyModel } from "./trophy-model";
 
+interface TrophySceneProps {
+  spinTrigger: number;
+}
+
 /**
  * Client-only 3D canvas. Rendered via next/dynamic with ssr:false at the
  * call site (app/page.tsx) since WebGL has no meaning during server
@@ -14,7 +18,7 @@ import { TrophyModel } from "./trophy-model";
  * behind it, which is the accessible fallback rather than a broken empty
  * box.
  */
-export function TrophyScene() {
+export function TrophyScene({ spinTrigger }: TrophySceneProps) {
   const [reducedMotion, setReducedMotion] = useState(false);
 
   useEffect(() => {
@@ -29,17 +33,17 @@ export function TrophyScene() {
 
   return (
     <div
-      className="pointer-events-none absolute inset-0 z-0 opacity-90"
-      style={{ maskImage: "radial-gradient(ellipse 60% 70% at 50% 40%, black 50%, transparent 100%)" }}
+      className="pointer-events-none absolute inset-0 z-0 flex items-center justify-center opacity-90"
+      style={{ maskImage: "radial-gradient(ellipse 65% 75% at 50% 50%, black 55%, transparent 100%)" }}
       aria-hidden="true"
     >
       <Canvas
-        camera={{ position: [0, 0.3, 3.2], fov: 40 }}
+        camera={{ position: [0, 0.2, 4.4], fov: 42 }}
         dpr={[1, 1.75]}
         gl={{ alpha: true, antialias: true }}
       >
         <Suspense fallback={null}>
-          <TrophyModel />
+          <TrophyModel spinTrigger={spinTrigger} />
         </Suspense>
       </Canvas>
     </div>
