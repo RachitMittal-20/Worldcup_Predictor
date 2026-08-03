@@ -8,7 +8,7 @@ COPY pyproject.toml .
 RUN pip install --no-cache-dir --upgrade pip \
     && pip install --no-cache-dir --target=/deps \
        fastapi "uvicorn[standard]" pydantic sqlalchemy alembic psycopg2-binary \
-       numpy scipy pandas requests structlog slowapi
+       numpy scipy pandas pyarrow requests structlog slowapi
 
 FROM python:3.11-slim
 
