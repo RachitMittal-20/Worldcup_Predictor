@@ -188,9 +188,17 @@ def run_walk_forward_backtest(
     if end_year is None:
         end_year = int(matches["date"].max().year)
 
-    checkpoint_path = checkpoint_path or RESULTS_PATH
+    # NOTE: checkpoint_path=None means "do not read or write any checkpoint
+    # file" (used by the CI regression gate, which must never touch the
+    # committed ml/results/backtest.json). Only omitting the argument
+    # entirely uses the real results file. A previous version of this
+    # function used `checkpoint_path or RESULTS_PATH`, which silently
+    # treated an explicit None the same as "not provided" and caused the
+    # regression gate to overwrite the real 17-year backtest results with
+    # its small CI-subset numbers -- exactly the bug this comment now
+    # documents so it doesn't happen again.
     year_results: dict[int, dict] = {}
-    if checkpoint_path.exists():
+    if checkpoint_path is not None and checkpoint_path.exists():
         with open(checkpoint_path) as f:
             saved = json.load(f)
             year_results = {int(k): v for k, v in saved.get("year_results", {}).items()}

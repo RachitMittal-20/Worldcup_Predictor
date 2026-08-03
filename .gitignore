@@ -39,3 +39,4 @@ web/.env*.local
 .venv/
 data/processed/*.parquet
 !data/processed/.gitkeep
+*.db
