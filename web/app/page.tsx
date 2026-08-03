@@ -1,8 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import dynamic from "next/dynamic";
 import { motion, AnimatePresence, type Variants } from "framer-motion";
 import { ArrowLeftRight, Sparkles } from "lucide-react";
+
+const TrophyScene = dynamic(() => import("@/components/three/trophy-scene").then((m) => m.TrophyScene), {
+  ssr: false,
+});
 
 const heroContainer: Variants = {
   hidden: {},
@@ -78,9 +83,12 @@ export default function Home() {
         variants={heroContainer}
         initial="hidden"
         animate="show"
-        className="flex flex-col items-center gap-4 py-6 text-center"
+        className="relative flex flex-col items-center gap-4 py-6 text-center"
       >
-        <motion.div variants={heroItem}>
+        <div className="pointer-events-none absolute inset-x-0 -top-16 h-[28rem] sm:h-[34rem]">
+          <TrophyScene />
+        </div>
+        <motion.div variants={heroItem} className="relative z-10">
           <Badge className="gap-1.5 border-emerald-500/20 bg-emerald-500/10 px-3 py-1 text-emerald-400">
             <motion.span
               animate={{ rotate: [0, 15, -10, 0] }}
@@ -91,13 +99,13 @@ export default function Home() {
             Time-weighted Dixon-Coles &middot; Elo strength ratings
           </Badge>
         </motion.div>
-        <motion.h1 variants={heroItem} className="max-w-2xl text-4xl font-semibold tracking-tight text-neutral-50 sm:text-5xl">
+        <motion.h1 variants={heroItem} className="relative z-10 max-w-2xl text-4xl font-semibold tracking-tight text-neutral-50 sm:text-5xl">
           Who wins the{" "}
           <span className="hero-gradient-text bg-gradient-to-r from-emerald-400 via-sky-400 to-emerald-400 bg-clip-text text-transparent">
             match?
           </span>
         </motion.h1>
-        <motion.p variants={heroItem} className="max-w-lg text-balance text-sm text-neutral-400 sm:text-base">
+        <motion.p variants={heroItem} className="relative z-10 max-w-lg text-balance text-sm text-neutral-400 sm:text-base">
           Pick two national teams and simulate 10,000 matches with a model validated across 17 seasons
           of strict walk-forward backtesting &mdash; not just a backtest, an honest one.
         </motion.p>

@@ -1,0 +1,47 @@
+"use client";
+
+import { Suspense, useEffect, useState } from "react";
+import { Canvas } from "@react-three/fiber";
+import { TrophyModel } from "./trophy-model";
+
+/**
+ * Client-only 3D canvas. Rendered via next/dynamic with ssr:false at the
+ * call site (app/page.tsx) since WebGL has no meaning during server
+ * rendering / static generation.
+ *
+ * Respects prefers-reduced-motion by not mounting the animated Canvas at
+ * all -- the hero still reads fine with just the gradient/grid backdrop
+ * behind it, which is the accessible fallback rather than a broken empty
+ * box.
+ */
+export function TrophyScene() {
+  const [reducedMotion, setReducedMotion] = useState(false);
+
+  useEffect(() => {
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    setReducedMotion(mq.matches);
+    const handler = (e: MediaQueryListEvent) => setReducedMotion(e.matches);
+    mq.addEventListener("change", handler);
+    return () => mq.removeEventListener("change", handler);
+  }, []);
+
+  if (reducedMotion) return null;
+
+  return (
+    <div
+      className="pointer-events-none absolute inset-0 z-0 opacity-90"
+      style={{ maskImage: "radial-gradient(ellipse 60% 70% at 50% 40%, black 50%, transparent 100%)" }}
+      aria-hidden="true"
+    >
+      <Canvas
+        camera={{ position: [0, 0.3, 3.2], fov: 40 }}
+        dpr={[1, 1.75]}
+        gl={{ alpha: true, antialias: true }}
+      >
+        <Suspense fallback={null}>
+          <TrophyModel />
+        </Suspense>
+      </Canvas>
+    </div>
+  );
+}
