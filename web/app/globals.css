@@ -36,6 +36,34 @@ body {
   mask-image: radial-gradient(ellipse 80% 60% at 50% 0%, black 40%, transparent 100%);
 }
 
+/* Slow, continuous ambient drift on the glow layers -- visible at any
+   moment rather than a one-shot entrance animation, so the page feels
+   alive even between interactions. */
+.app-backdrop {
+  background-size: 200% 200%;
+  animation: drift 22s ease-in-out infinite alternate;
+}
+
+@keyframes drift {
+  0% { background-position: 0% 0%, 100% 0%, 0% 0%; }
+  100% { background-position: 8% 6%, 92% 8%, 0% 0%; }
+}
+
+.hero-gradient-text {
+  background-size: 200% auto;
+  animation: shimmer 6s ease-in-out infinite;
+}
+
+@keyframes shimmer {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+}
+
+@keyframes bounce-dot {
+  0%, 80%, 100% { transform: scale(0.6); opacity: 0.4; }
+  40% { transform: scale(1); opacity: 1; }
+}
+
 ::selection {
   background: rgba(16, 185, 129, 0.35);
   color: white;
@@ -48,4 +76,5 @@ body {
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+  .app-backdrop { animation: none !important; }
 }

@@ -16,6 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
+import { LoadingDots } from "@/components/ui/loading-dots";
 import { TeamCombobox } from "@/components/ui/team-combobox";
 import { ProbabilityBar } from "@/components/predictor/probability-bar";
 import { ScorelineHeatmap } from "@/components/predictor/scoreline-heatmap";
@@ -92,7 +93,7 @@ export default function Home() {
         </motion.div>
         <motion.h1 variants={heroItem} className="max-w-2xl text-4xl font-semibold tracking-tight text-neutral-50 sm:text-5xl">
           Who wins the{" "}
-          <span className="bg-gradient-to-r from-emerald-400 to-sky-400 bg-clip-text text-transparent">
+          <span className="hero-gradient-text bg-gradient-to-r from-emerald-400 via-sky-400 to-emerald-400 bg-clip-text text-transparent">
             match?
           </span>
         </motion.h1>
@@ -153,7 +154,14 @@ export default function Home() {
           </label>
 
           <Button onClick={handlePredict} disabled={!homeTeam || !awayTeam || predicting} size="lg" className="w-full sm:w-auto">
-            {predicting ? "Simulating 10,000 matches..." : "Simulate match"}
+            {predicting ? (
+              <span className="flex items-center gap-2">
+                Simulating 10,000 matches
+                <LoadingDots />
+              </span>
+            ) : (
+              "Simulate match"
+            )}
           </Button>
 
           {predictError && (
