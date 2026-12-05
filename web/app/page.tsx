@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import dynamic from "next/dynamic";
 import { motion, AnimatePresence, type Variants } from "framer-motion";
-import { ArrowLeftRight, Sparkles } from "lucide-react";
+import { ArrowLeftRight, Moon, RotateCw, Sparkles } from "lucide-react";
 
 const TrophyScene = dynamic(() => import("@/components/three/trophy-scene").then((m) => m.TrophyScene), {
   ssr: false,
@@ -25,12 +25,12 @@ import { LoadingDots } from "@/components/ui/loading-dots";
 import { TeamCombobox } from "@/components/ui/team-combobox";
 import { ProbabilityBar } from "@/components/predictor/probability-bar";
 import { ScorelineHeatmap } from "@/components/predictor/scoreline-heatmap";
-import { api, ApiError, type TeamOut, type PredictResponse } from "@/lib/api";
+import { api, ApiError, type PredictResponse } from "@/lib/api";
+import { useTeams } from "@/lib/use-teams";
 
 export default function Home() {
-  const [teams, setTeams] = useState<TeamOut[]>([]);
-  const [teamsLoading, setTeamsLoading] = useState(true);
-  const [teamsError, setTeamsError] = useState<string | null>(null);
+  // Team list, with retries while the free-tier API wakes up (see lib/use-teams.ts).
+  const { teams, status: teamsStatus, error: teamsError, retry: retryTeams } = useTeams();
 
   const [homeTeam, setHomeTeam] = useState<string | null>(null);
   const [awayTeam, setAwayTeam] = useState<string | null>(null);
@@ -42,14 +42,6 @@ export default function Home() {
   const [predicting, setPredicting] = useState(false);
   const [predictError, setPredictError] = useState<string | null>(null);
 
-  useEffect(() => {
-    api
-      .teams()
-      .then((t) => setTeams(t.sort((a, b) => b.elo - a.elo)))
-      .catch((e) => setTeamsError(e instanceof Error ? e.message : "Failed to load teams"))
-      .finally(() => setTeamsLoading(false));
-  }, []);
-
   async function handlePredict() {
     if (!homeTeam || !awayTeam) return;
     setPredicting(true);
@@ -59,7 +51,13 @@ export default function Home() {
       const res = await api.predict({ home_team: homeTeam, away_team: awayTeam, neutral, n_simulations: 10000 });
       setResult(res);
     } catch (e) {
-      setPredictError(e instanceof ApiError ? e.message : "Prediction failed. Is the API running?");
+      setPredictError(
+        e instanceof ApiError && e.unreachable
+          ? "The prediction server didn't respond. It may still be waking up. Please try again in a few seconds."
+          : e instanceof ApiError
+          ? e.message
+          : "Prediction failed. Please try again."
+      );
       setResult(null);
     } finally {
       setPredicting(false);
@@ -120,14 +118,28 @@ export default function Home() {
           <CardDescription>Pick two teams and simulate 10,000 matches using the fitted model.</CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-6">
-          {teamsError && (
-            <div className="rounded-lg border border-red-900/50 bg-red-950/30 px-4 py-3 text-sm text-red-300">
-              Couldn&apos;t load teams: {teamsError}. Confirm the API is running and{" "}
-              <code className="rounded bg-white/10 px-1">NEXT_PUBLIC_API_URL</code> is set correctly.
+          {/* Free hosting sleeps when idle: explain the wait instead of showing silent placeholders. */}
+          {teamsStatus === "waking" && (
+            <div role="status" className="flex items-start gap-3 rounded-lg border border-amber-900/40 bg-amber-950/20 px-4 py-3 text-sm text-amber-200">
+              <Moon className="mt-0.5 h-4 w-4 shrink-0" />
+              <span>
+                The prediction server is waking up. It runs on free hosting that sleeps when nobody is using it, so
+                the first visit can take up to a minute. Retrying automatically<LoadingDots className="ml-1 align-middle" />
+              </span>
             </div>
           )}
 
-          {teamsLoading ? (
+          {teamsStatus === "error" && (
+            <div role="alert" className="flex flex-col gap-3 rounded-lg border border-red-900/50 bg-red-950/30 px-4 py-3 text-sm text-red-300 sm:flex-row sm:items-center sm:justify-between">
+              <span>Couldn&apos;t load the teams: {teamsError}.</span>
+              <Button variant="outline" size="sm" onClick={retryTeams} className="w-fit gap-1.5">
+                <RotateCw className="h-3.5 w-3.5" />
+                Try again
+              </Button>
+            </div>
+          )}
+
+          {teamsStatus !== "ready" ? (
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <Skeleton className="h-16 w-full" />
               <Skeleton className="h-16 w-full" />
