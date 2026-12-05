@@ -36,6 +36,19 @@ logger = logging.getLogger("worldcup_predictor")
 
 limiter = Limiter(key_func=get_remote_address)  # per-IP rate limiting, used by the routes
 
+# Browser origins allowed to call the API: local dev, the two production
+# hostnames of the Vercel frontend, and any of its preview deployments.
+ALLOWED_ORIGINS = [
+    "http://localhost:3000",
+    "https://web-three-rho-38.vercel.app",  # original Vercel hostname (kept so old links work)
+    "https://worldcup-predictor-rachit.vercel.app",  # current public hostname
+]
+# Vercel preview URLs look like <project>-<hash>-<team>.vercel.app; the project
+# was renamed from "web" to "worldcup-predictor", so both prefixes are accepted.
+ALLOWED_ORIGIN_REGEX = (
+    r"https://(web|worldcup-predictor)-[a-z0-9]+-rachit-mittals-projects-1ffefed8\.vercel\.app"
+)
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -67,8 +80,8 @@ app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:3000", "https://web-three-rho-38.vercel.app"],
-    allow_origin_regex=r"https://web-[a-z0-9]+-rachit-mittals-projects-1ffefed8\.vercel\.app",
+    allow_origins=ALLOWED_ORIGINS,
+    allow_origin_regex=ALLOWED_ORIGIN_REGEX,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
