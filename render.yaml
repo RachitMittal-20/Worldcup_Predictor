@@ -1,24 +1,22 @@
-# Render Blueprint: defines the API web service and its Postgres database
-# together so both can be created in one step from render.com/deploy or via
-# `render blueprint launch`. See https://render.com/docs/blueprint-spec.
-databases:
-  - name: worldcup-predictor-db
-    plan: free
-    databaseName: worldcup
-    user: worldcup
-
+# Render Blueprint for the API web service. See https://render.com/docs/blueprint-spec.
+#
+# The hosted demo has no managed database on purpose: free Render Postgres
+# instances expire 30 days after creation and are then deleted, which once
+# crash-looped this service (its DATABASE_URL pointed at a host that no longer
+# existed). Predictions only need the in-memory model, so the prediction log
+# uses a SQLite file on the instance's disk instead. It is wiped on every
+# restart, which is acceptable for a demo. To keep a durable log, point
+# DATABASE_URL at a Postgres that doesn't expire (e.g. Supabase or a paid Render plan).
 services:
   - type: web
     name: worldcup-predictor-api
     runtime: docker
-    dockerfilePath: ./Dockerfile
+    dockerfilePath: ./Dockerfile  # the model is trained during this build
     dockerContext: .
     plan: free
     healthCheckPath: /health
     envVars:
       - key: DATABASE_URL
-        fromDatabase:
-          name: worldcup-predictor-db
-          property: connectionString
+        value: sqlite:///./worldcup.db  # local, ephemeral prediction log
       - key: PORT
         value: 8000

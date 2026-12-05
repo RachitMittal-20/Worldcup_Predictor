@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/RachitMittal-20/Worldcup_Predictor/actions/workflows/ci.yml/badge.svg)](https://github.com/RachitMittal-20/Worldcup_Predictor/actions/workflows/ci.yml)
 [![Live API](https://img.shields.io/badge/API-live-brightgreen)](https://worldcup-predictor-api-j4ti.onrender.com/health)
-[![Frontend](https://img.shields.io/badge/App-live-brightgreen)](https://web-three-rho-38.vercel.app)
+[![Frontend](https://img.shields.io/badge/App-live-brightgreen)](https://worldcup-predictor-rachit.vercel.app)
 [![Python](https://img.shields.io/badge/python-3.10%2B-blue)](pyproject.toml)
 [![License](https://img.shields.io/badge/license-MIT-lightgrey)](LICENSE)
 
@@ -12,7 +12,7 @@ using a time-weighted **Dixon-Coles** goal model layered on top of **Elo** team
 strength ratings. Trained and backtested on **49,519 international matches**
 spanning 1872–2026.
 
-**[Try it live →](https://web-three-rho-38.vercel.app)**
+**[Try it live →](https://worldcup-predictor-rachit.vercel.app)**
 
 ---
 
@@ -93,7 +93,7 @@ weakest (small-sample nations, friendlies, no squad/injury data).
 
 | Service | URL | Stack |
 |---|---|---|
-| Frontend | [web-three-rho-38.vercel.app](https://web-three-rho-38.vercel.app) | Next.js 16, Vercel |
+| Frontend | [worldcup-predictor-rachit.vercel.app](https://worldcup-predictor-rachit.vercel.app) | Next.js 16, Vercel |
 | API | [worldcup-predictor-api-j4ti.onrender.com](https://worldcup-predictor-api-j4ti.onrender.com/docs) | FastAPI, Render |
 
 The API's interactive Swagger docs are live at `/docs` — try `/predict` or
@@ -179,12 +179,16 @@ pytest                              # unit + API tests
 
 ## Deployment
 
-**API (Render):** this repo includes a `render.yaml` Blueprint that
-provisions the API web service (built from the root `Dockerfile`) and a
-Postgres database together in one step — Render auto-detects it when you
-create a new Blueprint from this repo. On boot, the container runs Alembic
-migrations, trains a model artifact if one doesn't exist, and starts the
-API on Render's injected `$PORT`.
+**API (Render):** this repo includes a `render.yaml` Blueprint for the API
+web service, built from the root `Dockerfile`. The model is trained during
+the image build, so the artifact ships inside the image and a cold start
+only has to start uvicorn on Render's injected `$PORT`.
+
+The hosted demo logs predictions to a SQLite file rather than Postgres:
+free Render Postgres instances expire after 30 days, and the API is built so
+that a missing or broken database never stops it serving predictions (see
+`api/tests/test_db_resilience.py`). Point `DATABASE_URL` at a durable
+Postgres to keep the log; Alembic migrations run against it on boot.
 
 **Frontend (Vercel):** import the repo, set the project root to `web/`, and
 set `NEXT_PUBLIC_API_URL` to the deployed API's URL.
