@@ -21,9 +21,17 @@ COPY ml/ ml/
 COPY data/raw/.gitkeep data/raw/.gitkeep
 COPY data/processed/.gitkeep data/processed/.gitkeep
 
-# The trained artifact is produced at container start (not baked into the
-# image), so a redeploy always serves a model trained on the freshest data
-# without requiring an image rebuild.
+# Train the model while the image is built, so it ships inside the image.
+#
+# It used to be trained when the container started. On Render's free tier the
+# service sleeps after ~15 idle minutes, and its disk is wiped every time, so
+# each wake-up re-downloaded the dataset and retrained (~75 s on a free
+# instance) before the API could answer a single request. Training here moves
+# that cost to deploy time: a wake-up now only starts uvicorn. Every deploy
+# still retrains on the latest data, with the build date as the cutoff.
+RUN python -m ml.pipeline.train --cutoff "$(date -u +%Y-%m-%d)" --output ml/artifacts \
+    && test -f ml/artifacts/latest.pkl
+
 COPY docker-entrypoint.sh /app/docker-entrypoint.sh
 RUN chmod +x /app/docker-entrypoint.sh
 
