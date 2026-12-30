@@ -54,7 +54,7 @@ Pick any two international teams, and the model returns:
 ## Model performance
 
 Evaluated with strict walk-forward validation across 17 seasons (2010–2026,
-17,527 matches): for each year, the model is trained only on matches strictly
+15,929 matches): for each year, the model is trained only on matches strictly
 before that year, then scored on that year alone.
 
 | Model | Log loss (↓ better) |

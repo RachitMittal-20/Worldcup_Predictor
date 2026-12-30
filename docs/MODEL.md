@@ -32,7 +32,7 @@ Evaluated with strict walk-forward validation: for each year, the model is
 fit only on matches strictly before that year (capped to a rolling 15-year
 window — see `ml/evaluation/backtest.py` docstring for why), then evaluated
 on that year's matches. An explicit assertion in the loop raises if any
-training date is ever >= a test date. 17,527 matches evaluated across 17
+training date is ever >= a test date. 15,929 matches evaluated across 17
 seasons.
 
 | Model                              | Log loss (lower is better) |
