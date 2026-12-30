@@ -14,7 +14,22 @@ import os
 from sqlalchemy import create_engine
 from sqlalchemy.orm import DeclarativeBase, sessionmaker
 
-DATABASE_URL = os.environ.get("DATABASE_URL", "sqlite:///./worldcup.db")
+
+def with_driver(url: str) -> str:
+    """Name the psycopg2 driver explicitly in Postgres URLs.
+
+    SQLAlchemy 2.1 changed the default driver for plain postgresql:// URLs to
+    psycopg 3, which this project does not install. Hosts such as Render also
+    hand out the older postgres:// spelling, which SQLAlchemy rejects.
+    """
+    for prefix in ("postgresql://", "postgres://"):
+        if url.startswith(prefix):
+            return "postgresql+psycopg2://" + url[len(prefix) :]
+    return url
+
+
+# Shared by the app engine below and by Alembic (api/alembic/env.py).
+DATABASE_URL = with_driver(os.environ.get("DATABASE_URL", "sqlite:///./worldcup.db"))
 
 connect_args = {"check_same_thread": False} if DATABASE_URL.startswith("sqlite") else {}
 engine = create_engine(DATABASE_URL, connect_args=connect_args)

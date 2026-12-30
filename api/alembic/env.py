@@ -11,7 +11,9 @@ from api.app.db import models  # noqa: F401  -- registers models on Base.metadat
 from api.app.db.base import DATABASE_URL, Base
 
 config = context.config
-config.set_main_option("sqlalchemy.url", os.environ.get("DATABASE_URL", DATABASE_URL))
+config.set_main_option(
+    "sqlalchemy.url", DATABASE_URL
+)  # already read from the environment, driver included
 
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)
