@@ -1,7 +1,8 @@
 "use client";
 
-import { Suspense, useEffect, useState } from "react";
+import { Suspense } from "react";
 import { Canvas } from "@react-three/fiber";
+import { useReducedMotion } from "@/lib/use-reduced-motion";
 import { TrophyModel } from "./trophy-model";
 
 interface TrophySceneProps {
@@ -19,15 +20,7 @@ interface TrophySceneProps {
  * box.
  */
 export function TrophyScene({ spinTrigger }: TrophySceneProps) {
-  const [reducedMotion, setReducedMotion] = useState(false);
-
-  useEffect(() => {
-    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
-    setReducedMotion(mq.matches);
-    const handler = (e: MediaQueryListEvent) => setReducedMotion(e.matches);
-    mq.addEventListener("change", handler);
-    return () => mq.removeEventListener("change", handler);
-  }, []);
+  const reducedMotion = useReducedMotion();
 
   if (reducedMotion) return null;
 
